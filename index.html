@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎉 우리반 교실 활동 판 (명단 업로드 기능 추가) 🎉</title>
+    <style>
+        /* 기본 설정 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background-color: #f8fafc;
+            overflow: hidden;
+        }
+
+        /* 상단 컨트롤 바 (파일 업로드) */
+        .top-bar {
+            background-color: #1e293b;
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        .upload-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .upload-label {
+            background-color: #3b82f6;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        .upload-label:hover {
+            background-color: #2563eb;
+        }
+        #fileInput {
+            display: none; /* 기본 파일 선택 버튼 숨김 */
+        }
+        .file-info {
+            font-size: 14px;
+            color: #94a3b8;
+        }
+
+        /* 메인 콘텐츠 영역 (2분할) */
+        .main-content {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 65px);
+        }
+
+        /* 왼쪽 패널: 랜덤 뽑기 */
+        .left-panel {
+            width: 45%;
+            background-color: #f0fdf4;
+            border-right: 4px dashed #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        /* 오른쪽 패널: 선착순 번호판 */
+        .right-panel {
+            width: 55%;
+            background-color: #eff6ff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        /* 타이틀 스타일 */
+        h1 {
+            font-size: 26px;
+            color: #1e293b;
+            margin-bottom: 20px;
+        }
+
+        /* [왼쪽] 뽑기 박스 */
+        .picker-container {
+            background-color: white;
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            text-align: center;
+            width: 100%;
+            max-width: 450px;
+        }
+        .result-box {
+            background-color: #f8fafc;
+            border: 3px dashed #cbd5e1;
+            border-radius: 16px;
+            padding: 40px 20px;
+            margin-bottom: 25px;
+            min-height: 160px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .message {
+            font-size: 18px;
+            color: #64748b;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+        .name {
+            font-size: 48px;
+            color: #16a34a;
+            font-weight: 800;
+        }
+        .status {
+            font-size: 16px;
+            color: #475569;
+            margin-bottom: 25px;
+            background-color: #e2e8f0;
+            padding: 6px 16px;
+            border-radius: 50px;
+            display: inline-block;
+            font-weight: bold;
+        }
+
+        /* [오른쪽] 선착순 그리드 */
+        .fifs-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            text-align: center;
+            width: 100%;
+            max-width: 650px;
+            display: flex;
+            flex-direction: column;
+            height: 80%;
+        }
+        .fifs-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 25px;
+            overflow-y: auto; /* 인원이 많아질 경우 스크롤 처리 */
+            flex: 1;
+            padding-right: 5px;
+        }
+        
+        /* 선착순 이름 버튼 */
+        .fifs-btn {
+            background-color: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 12px 6px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 85px;
+        }
+        .fifs-btn:hover {
+            border-color: #3b82f6;
+            background-color: #f1f5f9;
+            transform: translateY(-2px);
+        }
+        .fifs-btn.clicked {
+            background-color: #ecfdf5;
+            border-color: #10b981;
+            color: #065f46;
+            cursor: default;
+            transform: none;
+        }
+        .fifs-badge {
+            margin-top: 6px;
+            background-color: #ef4444;
+            color: white;
+            font-size: 14px;
+            font-weight: 800;
+            padding: 2px 10px;
+            border-radius: 12px;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* 버튼 공통 스타일 */
+        button.action-btn {
+            padding: 12px 24px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+        .btn-green { background-color: #16a34a; color: white; }
+        .btn-green:hover { background-color: #15803d; transform: translateY(-2px); }
+        .btn-reset {
+            background-color: #ef4444;
+            color: white;
+            font-size: 15px;
+            padding: 8px 16px;
+            width: auto;
+            margin-top: 10px;
+        }
+        .btn-reset:hover { background-color: #dc2626; }
+        button:disabled {
+            background-color: #cbd5e1 !important;
+            color: #94a3b8 !important;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        .fifs-info { font-size: 15px; color: #64748b; font-weight: bold; margin-bottom: 10px; }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <h2>🏫 우리반 교실 활동 마스터</h2>
+        <div class="upload-box">
+            <span class="file-info" id="fileInfo">현재 기본 명단 사용 중 (파일을 업로드하면 변경됩니다)</span>
+            <label for="fileInput" class="upload-label">명단 파일(txt) 불러오기 📂</label>
+            <input type="file" id="fileInput" accept=".txt" onchange="handleFileUpload(this)">
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="left-panel">
+            <h1>🎲 오늘의 행운아 뽑기</h1>
+            <div class="picker-container">
+                <div class="result-box">
+                    <div id="pickerMessage" class="message">버튼을 눌러주세요!</div>
+                    <div id="pickerName" class="name">???</div>
+                </div>
+                
+                <div>
+                    <span class="status">남은 친구들: <span id="pickerCount">20</span>명 / <span id="totalCount1">20</span>명</span>
+                </div>
+                
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+                    <button id="pickBtn" class="action-btn btn-green" onclick="pickStudent()">인원 뽑기 ✨</button>
+                    <button class="action-btn btn-reset" onclick="resetPicker()">뽑기판 초기화 🔄</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <h1>⏱️ 실시간 선착순 번호판</h1>
+            <div class="fifs-container">
+                <div id="fifsGrid" class="fifs-grid">
+                    </div>
+                
+                <div class="fifs-info">
+                    현재 등록 완료: <span id="fifsCount" style="color: #ef4444; font-size: 18px;">0</span>명 / <span id="totalCount2">20</span>명
+                </div>
+                
+                <div>
+                    <button class="action-btn btn-reset" onclick="resetFifs()">선착순 초기화 🔄</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // 기본 명단 (파일 업로드 전 초기 상태)
+    let originalStudents = [
+        "고윤정", "김고은", "김지원", "김태희", "박은빈", 
+        "배수지", "송혜교", "아이유", "안유진", "윈터", 
+        "윤아", "이세영", "이영지", "장원영", "전소미", 
+        "전지현", "제니", "카리나", "태연", "한소희"
+    ];
+    
+    let pickerStudents = [...originalStudents];
+    let currentRank = 1;
+
+    // 화면 요소들
+    const pickerMessage = document.getElementById('pickerMessage');
+    const pickerName = document.getElementById('pickerName');
+    const pickerCount = document.getElementById('pickerCount');
+    const totalCount1 = document.getElementById('totalCount1');
+    const totalCount2 = document.getElementById('totalCount2');
+    const pickBtn = document.getElementById('pickBtn');
+
+    // [텍스트 파일 처리 함수]
+    function handleFileUpload(input) {
+        const file = input.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const content = e.target.result;
+            
+            // 쉼표, 공백, 줄바꿈을 기준으로 이름 추출 및 빈 칸 제거
+            const uploadedNames = content
+                .replace(/\r?\n/g, ',') // 줄바꿈을 쉼표로 변환
+                .split(',')
+                .map(name => name.trim())
+                .filter(name => name.length > 0);
+
+            if (uploadedNames.length === 0) {
+                alert("파일에 올바른 학생 이름이 없습니다.");
+                return;
+            }
+
+            // 새로운 명단 적용
+            originalStudents = uploadedNames;
+            document.getElementById('fileInfo').innerText = `적용된 파일: ${file.name} (${originalStudents.length}명)`;
+            
+            // 전체 시스템 리셋
+            fullReset();
+        };
+        reader.readAsText(file, "UTF-8");
+    }
+
+    // 명단이 바뀌었을 때 전체 리셋
+    function fullReset() {
+        totalCount1.innerText = originalStudents.length;
+        totalCount2.innerText = originalStudents.length;
+        resetPicker();
+        resetFifs();
+    }
+
+    /* 1. 랜덤 뽑기 로직 */
+    function pickStudent() {
+        if (pickerStudents.length === 0) {
+            alert("모든 학생을 다 뽑았습니다!");
+            return;
+        }
+        
+        const randomIndex = Math.floor(Math.random() * pickerStudents.length);
+        const selected = pickerStudents.splice(randomIndex, 1)[0];
+        
+        pickerMessage.innerText = "🎉 축하합니다! 오늘의 주인공은? 🎉";
+        pickerName.innerText = selected;
+        pickerCount.innerText = pickerStudents.length;
+        
+        if (pickerStudents.length === 0) {
+            pickBtn.disabled = true;
+            pickerMessage.innerText = "✨ 모든 학생을 다 뽑았습니다! ✨";
+        }
+    }
+
+    function resetPicker() {
+        pickerStudents = [...originalStudents];
+        pickerMessage.innerText = "버튼을 눌러주세요!";
+        pickerName.innerText = "???";
+        pickerCount.innerText = originalStudents.length;
+        pickBtn.disabled = false;
+    }
+
+    /* 2. 선착순 번호판 로직 */
+    function initFifsGrid() {
+        const grid = document.getElementById('fifsGrid');
+        grid.innerHTML = '';
+        
+        originalStudents.forEach((student, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'fifs-btn';
+            btn.id = `fifs-btn-${index}`;
+            btn.innerHTML = `<span class="student-name">${student}</span>`;
+            btn.onclick = function() { registerFifs(btn); };
+            grid.appendChild(btn);
+        });
+        document.getElementById('fifsCount').innerText = '0';
+    }
+
+    function registerFifs(buttonElement) {
+        if (buttonElement.classList.contains('clicked')) return;
+        
+        buttonElement.classList.add('clicked');
+        
+        const badge = document.createElement('div');
+        badge.className = 'fifs-badge';
+        badge.innerText = `${currentRank}등`;
+        buttonElement.appendChild(badge);
+        
+        document.getElementById('fifsCount').innerText = currentRank;
+        currentRank++;
+    }
+
+    function resetFifs() {
+        currentRank = 1;
+        initFifsGrid();
+    }
+
+    // 처음 페이지 로드 시 초기화
+    window.onload = function() {
+        fullReset();
+    };
+</script>
+
+</body>
+</html>
